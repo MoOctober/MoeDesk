@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.BIN binary
+*.bin binary
+*.zip binary
+*-LICENSE.txt -whitespace
+components/rlcd/*font.h linguist-generated=true
+components/rlcd/art_yoshino.h linguist-generated=true
+main/digits.h linguist-generated=true
+web/assets.js linguist-generated=true
+web/digits.js linguist-generated=true

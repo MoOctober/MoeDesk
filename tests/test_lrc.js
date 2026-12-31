@@ -1,0 +1,10 @@
+const assert=require('assert'),fs=require('fs'),L=require('../console/lyrics.js');
+const a=L.parse(fs.readFileSync('tests/lrc.fixture','utf8'));
+assert.equal(a.title,'雪光');assert.deepEqual(a.rows.map(x=>x.ms),[1100,3300,5300,8900]);
+assert.equal(L.at(a.rows,1099),-1);assert.equal(L.at(a.rows,1100),0);assert.equal(L.at(a.rows,5300),2);
+assert.equal(L.at(a.rows,20e3),3);
+assert.throws(()=>L.parse('[ti:missing]'));assert.throws(()=>L.parse('[00:60]bad'));
+console.log('JS LRC parse, offset, multiple stamps, seek OK');
+const pair=L.parse('[00:01]Test A\n[00:01]Test A\n[00:01]测试甲\n[00:02]Test B');
+assert.deepEqual(pair.rows,[{ms:1000,text:'Test A',secondary:'测试甲'},{ms:2000,text:'Test B'}]);
+assert.equal(L.at(pair.rows,1999),0);assert.equal(L.at(pair.rows,2000),1);

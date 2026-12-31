@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoeDesk P10.2.1 · 屏幕模拟器</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--fg:#182d37;--dim:#516972;--line:#d3dfde;--sea:#15585b;--paper:#fbfcf9}
+body{margin:0;background:#edf2ef;color:var(--fg);font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(1120px,94%);margin:auto;padding:24px 0}
+header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:18px}h1{margin:0;font-size:26px;letter-spacing:-1px}h1 span{font-size:14px;font-weight:500;margin-left:12px;letter-spacing:.1em;color:var(--dim)}
+small,output,footer,#hint,summary,p{font-size:13px;color:var(--dim)}output{font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit;accent-color:var(--sea);max-width:100%}
+button,select{cursor:pointer;border:1px solid var(--line);padding:10px 12px;border-radius:9px;background:white}
+button:hover{border-color:var(--sea)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #bc6b38;outline-offset:2px}
+nav{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;padding:5px;background:#dce6e2;border-radius:13px}
+nav button{border:0;background:none;padding:10px 3px;white-space:nowrap}
+nav button[aria-pressed=true],#save{background:var(--sea);color:white}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:26px;align-items:start;padding:26px 0 20px}
+.display{background:#172425;border:12px solid #233133;border-radius:18px;box-shadow:0 2px 1px 1px #091416,0 15px 26px #2f494423;overflow:hidden}
+canvas{display:block;width:100%;background:white;image-rendering:pixelated;aspect-ratio:4/3}
+.device{padding:0 2px}.device .row{margin-top:20px;font-size:13px;color:var(--dim)}
+aside{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:19px;min-width:0}
+aside>label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+select{display:block;width:100%;margin-bottom:17px;font-size:14px}
+#battery{width:100%;margin:11px 0 18px}input[type=checkbox]{vertical-align:-2px;margin-right:5px;width:15px;height:15px}
+#save{display:block;width:100%;margin-top:20px}
+details{margin-top:17px;padding-top:14px;border-top:1px solid var(--line)}
+summary{cursor:pointer;font-weight:600}p{margin:10px 0}
+fieldset{min-width:0;padding:6px 0;border:0}fieldset label{display:grid;grid-template-columns:40px 1fr;align-items:center;font-size:13px;margin:6px 0}
+fieldset button,input[type=file]{font-size:13px}fieldset button{padding:8px}
+footer{padding:12px 0;border-top:1px solid var(--line)}a{color:var(--sea)}[hidden]{display:none}
+@media(max-width:900px){.workspace{grid-template-columns:1fr 256px;gap:16px}aside{padding:14px}nav{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:720px){main{padding:14px 0}.workspace{display:block;padding:16px 0 10px}header{padding-bottom:12px}h1{font-size:21px}h1 span{font-size:12px;margin-left:8px}.device .row{margin:14px 0}.display{border-width:8px}nav button{font-size:14px;padding:7px 2px}aside{border-radius:10px}footer{gap:6px}}
+#clock-options label{display:flex;align-items:center;gap:6px}#clock-options{margin-top:16px}</style>
+</head>
+<body>
+<main>
+<header><h1>MoeDesk<span>屏幕模拟器</span></h1><small>P10.2.1　·　离线预览</small></header>
+<nav aria-label="屏幕页面">
+<button id="home">首页</button><button id="clock">时钟</button><button id="lyrics">歌词</button><button id="daily">每日精选</button>
+<button id="wallpaper">壁纸</button><button id="work">今日工作</button><button id="network">网络监控</button><button id="pc">电脑性能</button>
+</nav>
+<div class="workspace">
+<div class="device">
+<div class="display"><canvas width="400" height="300" aria-label="黑白屏幕预览"></canvas></div>
+<div class="row"><strong id="caption" aria-live="polite"></strong><span>400 × 300　/　1-bit RLCD</span></div>
+</div>
+<aside>
+<label for="layout">首页样式</label>
+<select id="layout">
+<option value="0">A · 右侧立绘</option><option value="1">B · 左侧立绘</option><option value="2">C · 文库封面</option>
+<option value="3">D · 漫画分镜</option><option value="4">E · 视觉小说</option><option value="5">F · 星光相片</option><option value="6" selected>G · 星光时钟</option>
+</select>
+<label for="scenario">示例状态</label>
+<select id="scenario"><option value="normal">正常显示</option><option value="edge">长文本或异常读数</option><option value="offline">断网与数据过期</option></select>
+<div class="row"><label for="battery">电量</label><output id="percentage" for="battery"></output></div>
+<input id="battery" type="range" min="0" max="100" value="88">
+<div class="row"><label><input id="wifi" type="checkbox" checked>Wi-Fi</label><label><input id="weather" type="checkbox" checked>显示天气</label></div>
+<label for="overlay">G 首页背景与时钟</label><select id="overlay"><option value="0">星光时钟 · 无背景</option><option value="1">壁纸 · 小号 · 左上</option><option value="2">壁纸 · 小号 · 右上</option><option value="3">壁纸 · 小号 · 左下</option><option value="4">壁纸 · 小号 · 右下</option><option value="5">壁纸 · 大号 · 左上</option><option value="6">壁纸 · 大号 · 右上</option><option value="7">壁纸 · 大号 · 左下</option><option value="8">壁纸 · 大号 · 右下</option></select><p>选择壁纸模式后，在下方本地裁切中载入图片。未载入时使用示例图案。</p><fieldset id="clock-options"><legend>G · 星光时钟</legend><label class="check"><input type="checkbox" id="clock-0" checked>状态栏</label><label class="check"><input type="checkbox" id="clock-1" checked>日期与星期</label><label class="check"><input type="checkbox" id="clock-2" checked>角色名与星光</label></fieldset><button id="save">导出原尺寸 PNG</button>
+<details>
+<summary>本地图片裁切</summary>
+<p id="hint" role="status">A–F 可以导出立绘，G 不使用立绘。</p>
+<input type="file" id="file" aria-label="选择本地立绘" accept="image/png,image/jpeg,image/webp">
+<fieldset disabled id="editor">
+<label>缩放<input id="zoom" type="range" min="20" max="400" value="100"></label>
+<label>阈值<input type="range" min="0" max="255" value="160" id="threshold"></label>
+<label>左右<input id="dx" type="range" min="-200" max="200" value="0"></label>
+<label>上下<input id="dy" type="range" min="-200" max="200" value="0"></label>
+<div class="row"><button id="bin">导出背景或立绘 BIN</button><button id="reset">恢复内置</button></div>
+</fieldset>
+</details>
+</aside>
+</div>
+<footer><span>使用本机时钟及示例数据，所有操作仅在浏览器内生效。</span><span>空格切页，长按 1.5 秒回首页</span><a href="../P6-离线体验.html">控制台演示</a></footer>
+</main>
+<script src="assets.js"></script><script src="digits.js"></script><script src="pack.js"></script><script src="preview-core.js"></script><script src="../console/lyrics.js"></script><script src="app.js"></script>
+</body></html>

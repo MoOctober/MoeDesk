@@ -1,0 +1,44 @@
+{
+  "version": "0.21.0-p10.5",
+  "items": 400,
+  "categories": {
+    "anime": 71,
+    "music": 70,
+    "movie": 70,
+    "trivia": 84,
+    "tech": 60,
+    "custom": 45
+  },
+  "files": [
+    {
+      "path": "MOEDESK-SD-README.txt",
+      "bytes": 1600,
+      "sha256": "47dea66bc8a20c669d629d256c7ce1c703cc429d6fa401708b68619693a07d8e"
+    },
+    {
+      "path": "characters/ART0.BIN",
+      "bytes": 5460,
+      "sha256": "887164678416f8b7d771c56da632278dbc2107a6ee7a73809e67a3dfd1044653"
+    },
+    {
+      "path": "characters/ART1.BIN",
+      "bytes": 5460,
+      "sha256": "58206e26d5d0a1f23f52263505a1d146995f1fd5c3462a4c3b4e39996fd5db1a"
+    },
+    {
+      "path": "characters/ART2.BIN",
+      "bytes": 4512,
+      "sha256": "d54b094ae3269b3f7e863394a1f5335f78265dcf485be7b83268dc897c36157b"
+    },
+    {
+      "path": "lyrics/MoeDesk-Demo.lrc",
+      "bytes": 292,
+      "sha256": "735c6025a06e60060e258ac441555edcde54c8f5a59ea81fc354a2516e60a069"
+    },
+    {
+      "path": "moedesk-offline.tsv",
+      "bytes": 27026,
+      "sha256": "cb94ea04b3c81241c747e55979105d3164b831ad51d9df2fe65fc15dfce50c9b"
+    }
+  ]
+}

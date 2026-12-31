@@ -1,0 +1,36 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+root=Path(__file__).resolve().parents[1]
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    page=b.new_page(viewport={'width':1440,'height':1040},accept_downloads=True)
+    errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    page.goto((root/'P6-离线体验.html').as_uri())
+    expect(page.locator('#workspace')).to_be_visible()
+    assert page.locator('[data-tab=study],[data-page=study]').count()==0
+    page.screenshot(path=str(root/'previews/p83-dashboard.png'),full_page=True)
+    page.locator('[data-tab=daily]').click()
+    expect(page.locator('#offline-state')).to_contain_text('尚未导入')
+    page.locator('#offline-install').click()
+    expect(page.locator('#offline-message')).to_contain_text('已导入 400 条')
+    expect(page.locator('#offline-state')).to_contain_text('已导入')
+    page.locator('#daily-mode').select_option('1')
+    page.locator('#daily-save').click()
+    expect(page.locator('#daily-dirty')).to_have_text('')
+    page.once('dialog', lambda d:d.accept())
+    page.locator('#daily-refresh').click()
+    expect(page.locator('#daily-message')).to_contain_text('离线内容已更新')
+    expect(page.locator('#daily-results article')).to_have_count(3)
+    page.locator('#offline-install').click()
+    expect(page.locator('#offline-message')).to_contain_text('同名文件')
+    with page.expect_download() as d:page.locator('#offline-download').click()
+    assert d.value.path().read_bytes()==(root/'offline_content/moedesk-offline.tsv').read_bytes()
+    page.screenshot(path=str(root/'previews/p83-daily.png'),full_page=True)
+    page.set_viewport_size({'width':390,'height':844})
+    page.screenshot(path=str(root/'previews/p83-mobile.png'),full_page=True)
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+    page.locator('[data-tab=pages]').click()
+    expect(page.locator('#pages-items > *')).to_have_count(8)
+    assert not errors,errors
+    b.close()
+print('P8.3 Chromium: desktop/mobile layouts, offline pack import, duplicate protection, download byte parity, local generation and removed study passed')

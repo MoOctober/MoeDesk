@@ -1,0 +1,9 @@
+# Name,   Type, SubType, Offset,  Size, Flags
+# 16 MB flash on ESP32-S3-RLCD-4.2; Wi-Fi + TLS x509 bundle needs >1 MB app.
+nvs,      data, nvs,     ,        0x6000,
+phy_init, data, phy,     ,        0x1000,
+factory,  app,  factory, ,        4M,
+portraits, data, nvs, , 0x10000,
+otadata,  data, ota,     0x420000, 0x2000,
+ota_0,    app,  ota_0,   0x430000, 4M,
+ota_1,    app,  ota_1,   0x830000, 4M,

@@ -1,0 +1,71 @@
+ESP32-S3-RLCD-4.2 桌面信息屏：硬件参数来源清单
+==============================================
+
+优先级：微雪官方文档 > 官方 GitHub 示例 > 芯片数据手册/原理图。
+来源清单随参考工程保留，原始资料未随包提供。
+
+1) 屏幕与模组
+- 4.2 英寸全反射屏，物理 300x400，ST7305 控制器
+  来源：微雪 Wiki 产品特性 + GitHub README_ZH.md 功能表
+- 逻辑横屏 400x300（U8G2_R1 / Lvgl_PortInit(400,300)）
+  来源：官方示例 11_U8G2_Test/main/user_config.h、main.cpp；
+        u8g2_st7305.c 中 pixel_width=300 / pixel_height=400 / rotation=U8G2_R1
+- ST7305 初始化命令序列、0x2A/0x2B/0x2C 整屏刷新、横屏像素打包
+  来源：官方示例 11_U8G2_Test/components/port_bsp/display_bsp.cpp
+- DISPOFF=0x28 / DISPON=0x29
+  来源：ST_7305_V0_2.pdf 8.1.12/8.1.13；官方 u8g2_st7305.c SetPowerSave
+
+2) 显示引脚与总线
+- DC=GPIO5, CS=GPIO40, SCK=GPIO11, MOSI=GPIO12, RST=GPIO41, TE=GPIO6
+  来源：官方示例 11_U8G2_Test/main/user_config.h
+- SPI3_HOST, mode 0, 8-bit cmd/param, pclk 20MHz, trans_queue_depth=10,
+  max_transfer_sz=400*300
+  来源：官方示例 11_U8G2_Test/components/port_bsp/display_bsp.cpp
+- 复用 24MHz 与 20MHz 的差异：u8g2 示例用 24MHz，LVGL 示例用 20MHz；
+  本工程采用 LVGL 示例的 20MHz（两者均为官方值）
+
+3) 按键
+- KEY=GPIO18，低有效，内部上拉，5ms 轮询
+  来源：官方示例 07_Audio_Test/components/port_bsp/button_bsp.c
+- BOOT=GPIO0（本工程未使用，保留下载模式功能）
+  来源：同上；微雪 Wiki 资源简介
+
+4) RTC
+- PCF85063，I2C 地址 0x51（7 位 1010001）
+  来源：微雪 ESP-IDF 文档 Rtc_Setup(&I2cbus,0x51)；PCF85063 数据手册 9.5.1/Table 39
+- I2C SDA=GPIO13, SCL=GPIO14
+  来源：官方示例 11_U8G2_Test/main/user_config.h
+- I2C bus: I2C_CLK_SRC_DEFAULT, glitch_ignore_cnt=7, 内部上拉；RTC 设备 300kHz
+  来源：官方示例 04_I2C_PCF85063/components/port_bsp/i2c_bsp.cpp、i2c_equipment.cpp
+- 秒/分/时/日/星期/月/年 = 04h..0Ah，BCD；星期 0=周日..6=周六；
+  必须一次性连续读写
+  来源：PCF85063 数据手册 Table 5、19-28、8.4
+
+5) 其他板载资源（本工程未使用，仅记录来源）
+- ESP32-S3-WROOM-1-N16R8，16MB Flash + 8MB PSRAM
+  来源：微雪 Wiki 产品特性 + README_ZH.md
+- SHTC3 温湿度、ES8311/ES7210 音频、18650 电池座、Micro SD
+  来源：微雪 Wiki 资源简介
+
+6) 无法确认、因此未实现的部分
+- ST7305 真正 SLPIN(0x10)/SLPOUT(0x11) 的完整时序图在数据手册 7.10 节为图片，
+  文本提取不完整；DISPOFF 后画面是否保持也无法在不实测的情况下确认。
+  → 按用户规则，本工程不发送这些命令。新版界面已取消宠物睡眠功能。
+- 用户偏好/软件选择（WiFi 名称、天气城市经纬度和各类时间阈值）不是硬件参数，
+  放在 main/pet_config.h 中由用户自行填写。
+
+7) 软件素材（非硬件参数，来源为本工程工具生成）
+- P1 0.4.1 使用三套内置四糸乃立绘，重建命令见 README.md。
+- 今日语录字库：tools/gen_cjk_font.py 从 main/content_config.h 的文案中提取字符，
+  用本地 TTF 一次栅格化 12 / 16 / 24 px 三档点阵 components/rlcd/cjk_font.h。
+  改完中文语录/星期/日期后必须重跑：
+    python tools/gen_cjk_font.py main/content_config.h components/rlcd/cjk_font.h \
+        --font C:/Windows/Fonts/msyh.ttc
+  否则新字会显示成 '?'。
+- 电池检测（官方示例 03_ADC_Test/components/port_bsp/adc_bsp.cpp）：
+  ADC1_CH3 = GPIO4，12 bit，衰减 ADC_ATTEN_DB_12，曲线拟合校准；
+  分压比 3:1，电压 = 校准 mV * 3 / 1000；
+  电量：<3.00V=0%，>4.12V=100%，中间线性。板子没有把充电器 STAT
+  引脚接到有文档的 GPIO，因此界面只显示电量百分比与 LOW/NORMAL/FULL 状态。
+- 预览图：preview/layout_*.png 由 archive/docs-preview/render_preview_v2.py 直接读取上述
+  生成的头文件渲染，与固件显示内容一致。
