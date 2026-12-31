@@ -1,0 +1,30 @@
+name: Import verified MoeDesk P11.6 source
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/build.yml']
+permissions:
+  contents: write
+jobs:
+  import-source:
+    if: github.repository == 'MoOctober/MoeDesk'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the source tree and publish it without changing workflows
+        run: |
+          set -eu
+          test "$(git ls-files | wc -l)" -eq 2
+          echo 'ecd57cc2bb1bb1f0ff1a341d21529b34aa8b1466233ad473a9171aa242dae87f  MoeDesk-GitHub.zip' | sha256sum -c -
+          unzip -q MoeDesk-GitHub.zip -d "$RUNNER_TEMP/import"
+          cp .github/workflows/build.yml "$RUNNER_TEMP/import.yml"
+          cp -a "$RUNNER_TEMP/import/MoeDesk/." .
+          git rm MoeDesk-GitHub.zip
+          git add -A
+          test "$(git write-tree)" = c6339edbe42dfaf35d11918e92ebc8d0853bb672
+          cp "$RUNNER_TEMP/import.yml" .github/workflows/build.yml
+          git add .github/workflows/build.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Import verified MoeDesk P11.6 source tree'
+          git push origin HEAD:main
