@@ -1,30 +1,111 @@
-name: Import verified MoeDesk P11.6 source
-on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/build.yml']
+name: MoeDesk CI
+on: [push, pull_request, workflow_dispatch]
 permissions:
-  contents: write
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  import-source:
-    if: github.repository == 'MoOctober/MoeDesk'
+  diagnostics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: sudo apt-get update && sudo apt-get install -y libcjson1 fonts-noto-cjk
+      - run: python -m pip install -r windows/requirements.txt
+      - run: npm install --no-save --package-lock=false @napi-rs/canvas@0.1.100
+      - run: python tools/check.py
+      - run: python tools/test_p98_firmware.py --sanitize
+      - run: python tools/test_p101.py --thumbnails --sanitize
+      - run: SANITIZE=1 python tools/test_p99.py
+      - run: git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MoeDesk-Console
+          path: P6-离线体验.html
+  firmware:
+    env:
+      IDF_TARGET: esp32s3
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.5.6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py build
+          idf.py size
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MoeDesk-ESP32S3
+          if-no-files-found: error
+          path: |
+            build/moedesk.bin
+            build/bootloader/bootloader.bin
+            build/partition_table/partition-table.bin
+            build/flasher_args.json
+  android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Verify the source tree and publish it without changing workflows
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - run: gradle -p android assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MoeDesk-Bridge-debug
+          path: android/app/build/outputs/apk/debug/*.apk
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r windows/requirements.txt "pyinstaller>=6,<7"
+      - run: python -c "from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager; from PIL import Image; import tkinter, pystray; print('Windows imports OK')"
+      - name: Test Windows agent lifecycle and transports
+        shell: pwsh
         run: |
-          set -eu
-          test "$(git ls-files | wc -l)" -eq 2
-          echo 'ecd57cc2bb1bb1f0ff1a341d21529b34aa8b1466233ad473a9171aa242dae87f  MoeDesk-GitHub.zip' | sha256sum -c -
-          unzip -q MoeDesk-GitHub.zip -d "$RUNNER_TEMP/import"
-          cp .github/workflows/build.yml "$RUNNER_TEMP/import.yml"
-          cp -a "$RUNNER_TEMP/import/MoeDesk/." .
-          git rm MoeDesk-GitHub.zip
-          git add -A
-          test "$(git write-tree)" = c6339edbe42dfaf35d11918e92ebc8d0853bb672
-          cp "$RUNNER_TEMP/import.yml" .github/workflows/build.yml
-          git add .github/workflows/build.yml
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Import verified MoeDesk P11.6 source tree'
-          git push origin HEAD:main
+          python tests/test_agent.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tests/test_usb_transport.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tests/test_p100_lyrics.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tests/test_agent_diagnostics.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tests/test_agent_lifecycle.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - shell: pwsh
+        working-directory: windows
+        run: python -m PyInstaller --noconfirm --clean --windowed --name MoeDesk-Agent --collect-all winrt --collect-all pystray --collect-all keyring --hidden-import winrt.windows.media.control --hidden-import winrt.windows.foundation --hidden-import winrt.windows.foundation.collections --hidden-import winrt.windows.media --hidden-import keyring.backends.Windows agent.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MoeDesk-Agent-Windows
+          path: windows/dist/MoeDesk-Agent/
