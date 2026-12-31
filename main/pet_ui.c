@@ -313,7 +313,7 @@ static void calendar(const pet_state_t *s,int x,int y){
     }
     for(int d=1;d<=count;d++){
         int i=offset+d-1,cx=x+i%7*26+13,cy=y+16+i/7*17;
-        char num[4];snprintf(num,sizeof num,"%d",d);
+        char num[12];snprintf(num,sizeof num,"%d",d);
         bool today=d==s->time.day;
         if(today)rlcd_fill_rect(cx-11,cy-1,22,16,RLCD_BLACK);
         rlcd_draw_text_sz(cx-rlcd_text_width_sz(num,RLCD_FONT_SM)/2,cy,num,RLCD_FONT_SM,today?RLCD_WHITE:RLCD_BLACK);
