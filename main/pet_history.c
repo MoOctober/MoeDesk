@@ -42,7 +42,8 @@ static bool append_row(const monitor_row_t *r){
     if(fresh)ok=fputs(HEADER,f)>=0;
     const office_metrics_t *m=&r->metrics;
     if(ok)ok=fprintf(f,"%lu,%u,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n",(unsigned long)r->date,r->minute,m->cpu,m->ram,m->disk,m->rx,m->tx,m->gateway_ms,m->gateway_loss,m->server_ms,m->server_loss,m->dns)>0;
-    if(fclose(f)!=0)ok=false;return ok;
+    if(fclose(f)!=0)ok=false;
+    return ok;
 }
 static void add_row(const monitor_row_t *r){
     if(hist.count==HISTORY_WINDOW){memmove(hist.rows,hist.rows+1,(HISTORY_WINDOW-1)*sizeof *hist.rows);hist.count--;}
@@ -95,7 +96,11 @@ esp_err_t history_start(void){
 esp_err_t history_enable(bool enabled){
     if(!mutex)return ESP_ERR_INVALID_STATE;
     nvs_handle_t h;esp_err_t e=nvs_open("history8",NVS_READWRITE,&h);
-    if(e!=ESP_OK)return e;uint8_t b=enabled;e=nvs_set_blob(h,"enabled",&b,1);if(e==ESP_OK)e=nvs_commit(h);nvs_close(h);
+    if(e!=ESP_OK)return e;
+    uint8_t b=enabled;
+    e=nvs_set_blob(h,"enabled",&b,1);
+    if(e==ESP_OK)e=nvs_commit(h);
+    nvs_close(h);
     if(e==ESP_OK){xSemaphoreTake(mutex,portMAX_DELAY);hist.enabled=enabled;xSemaphoreGive(mutex);}return e;
 }
 void history_get(monitor_history_t *out){
