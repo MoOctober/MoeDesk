@@ -1292,7 +1292,8 @@ static esp_err_t ota_upload_handler(httpd_req_t *req){
         int n=httpd_req_recv(req,(char*)buf,remaining>4096?4096:remaining);
         if(n==HTTPD_SOCK_ERR_TIMEOUT&&++timeouts<=3)continue;
         if(n<=0){e=ESP_FAIL;break;}timeouts=0;
-        if((e=esp_ota_write(handle,buf,n))!=ESP_OK)break;remaining-=n;
+        if((e=esp_ota_write(handle,buf,n))!=ESP_OK)break;
+        remaining-=n;
     }
     free(buf);
     if(e!=ESP_OK||remaining){esp_ota_abort(handle);return send_error(req,400,"固件传输未完成，原固件保留");}
