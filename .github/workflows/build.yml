@@ -32,7 +32,7 @@ jobs:
       - run: python tools/test_p101.py --thumbnails --sanitize
       - run: SANITIZE=1 python tools/test_p99.py
       - run: git diff --exit-code
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: MoeDesk-Console
           path: P6-离线体验.html
@@ -50,7 +50,7 @@ jobs:
           . "$IDF_PATH/export.sh"
           idf.py build
           idf.py size
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: MoeDesk-ESP32S3
           if-no-files-found: error
@@ -77,7 +77,7 @@ jobs:
         with:
           packages: "platform-tools platforms;android-35 build-tools;35.0.0"
       - run: gradle -p android assembleDebug
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: MoeDesk-Bridge-debug
           path: android/app/build/outputs/apk/debug/*.apk
@@ -108,7 +108,7 @@ jobs:
       - shell: pwsh
         working-directory: windows
         run: python -m PyInstaller --noconfirm --clean --windowed --name MoeDesk-Agent --collect-all winrt --collect-all pystray --collect-all keyring --hidden-import winrt.windows.media.control --hidden-import winrt.windows.foundation --hidden-import winrt.windows.foundation.collections --hidden-import winrt.windows.media --hidden-import keyring.backends.Windows agent.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: MoeDesk-Agent-Windows
           path: windows/dist/MoeDesk-Agent/
